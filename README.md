@@ -33,7 +33,7 @@ on first run (no manual installs needed).
 ## Quick start
 
 ```bash
-git clone <your-fork-url> nanoAssemblyQC
+git clone https://github.com/viskky/nanoAssemblyQC.git
 cd nanoAssemblyQC
 
 ## Create and activate conda environment
