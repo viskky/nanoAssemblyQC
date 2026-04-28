@@ -5,7 +5,7 @@
 
 # nanoAssemblyQC
 
-A **Nextflow DSL2** pipeline for Oxford Nanopore bacterial genome
+A **Nextflow** pipeline for Oxford Nanopore bacterial genome
 assembly and characterization. Tools are installed automatically via **Conda**.
 
 ## Workflow
