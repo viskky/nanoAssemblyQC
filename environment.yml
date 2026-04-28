@@ -1,0 +1,30 @@
+name: nanoAssemblyQC
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - python=3.10
+  - nanoplot=1.42.0
+  - plotly=5.18.0
+  - pip
+  - pip:
+    - kaleido==0.2.1
+  - porechop=0.2.4
+  - flye=2.9.3
+  - quast=5.2.0
+  - prokka=1.14.6
+  - abricate=1.0.1
+  - multiqc=1.21
+  - weasyprint=60.2
+  - jinja2=3.1
+  - pandas=2.2
+# WeasyPrint system dependencies
+  - cairo
+  - pango
+  - gdk-pixbuf
+  - harfbuzz
+  - libffi
+  - libjpeg-turbo
+  - libwebp
+  - fontconfig

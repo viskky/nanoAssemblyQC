@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>nanoAssemblyQC report — {{ sample }}</title>
+<style>
+  @page { size: A4; margin: 18mm; }
+  body { font-family: "Helvetica", "Arial", sans-serif; color: #1f2937; font-size: 11pt; line-height: 1.45; }
+  h1 { color: #0f172a; border-bottom: 3px solid #2563eb; padding-bottom: 6px; }
+  h2 { color: #1e3a8a; margin-top: 28px; border-left: 4px solid #2563eb; padding-left: 10px; }
+  h3 { color: #334155; margin-top: 18px; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0 16px; font-size: 10pt; }
+  th, td { border: 1px solid #cbd5e1; padding: 5px 8px; text-align: left; vertical-align: top; }
+  th { background: #eff6ff; }
+  .meta { color: #64748b; font-size: 10pt; }
+  .grid { display: flex; gap: 12px; flex-wrap: wrap; }
+  .grid img { max-width: 48%; border: 1px solid #e2e8f0; border-radius: 4px; }
+  .pill { display: inline-block; background: #dbeafe; color: #1e40af; padding: 2px 8px; border-radius: 999px; font-size: 9pt; }
+  pre { background: #f1f5f9; padding: 10px; border-radius: 4px; white-space: pre-wrap; font-size: 9pt; }
+  .empty { color: #94a3b8; font-style: italic; }
+</style>
+</head>
+<body>
+
+<h1>nanoAssemblyQC — Report</h1>
+<p class="meta">
+  Sample: <strong>{{ sample }}</strong> &middot;
+  Pipeline: <span class="pill">nanoAssemblyQC v1.0.0</span>
+</p>
+
+<h2>1. Methods</h2>
+<p>
+The nanoAssemblyQC pipeline comprises of scripts and tools that serves as channels and processes
+for parallelized,scalable and reproducible analysis on Nextflow workflow management system.
+These open source and third party tools are installed in an isolated Conda environment designed
+for local machines to manage dependencies, simplify environment duplication and avoid version conflicts in tool packages.
+Raw Oxford Nanopore reads were quality-assessed with <strong>NanoPlot</strong>, then
+adapter- and chimera-trimmed using <strong>Porechop</strong>. Trimmed reads were
+re-evaluated with NanoPlot and assembled de novo with <strong>Flye</strong>.
+The resulting assembly was evaluated with <strong>QUAST</strong>, annotated with
+<strong>Prokka</strong>, and screened for antimicrobial resistance genes
+(<strong>ABRicate</strong> / NCBI database) and plasmid replicons
+(<strong>ABRicate</strong> / PlasmidFinder database). All per-tool outputs were
+aggregated into a <strong>MultiQC</strong> summary, and this PDF/HTML report was
+rendered with Jinja2 + WeasyPrint. The whole workflow is orchestrated by
+<strong>Nextflow (DSL2)</strong> with per-process Conda environments for
+reproducibility.
+</p>
+
+<h2>2. Raw read QC (NanoPlot)</h2>
+<p>
+Input raw data are accepted in FastQ format that contains base calls and quality scores to assess
+basic quality checks across all reads like the number of bases, number of reads, average read quality
+before the preprocessing steps using the NanoPlot as shown below.
+</p>
+{% if raw_stats %}
+<table><tbody>
+  {% for k,v in raw_stats.items() %}<tr><th>{{ k }}</th><td>{{ v }}</td></tr>{% endfor %}
+</tbody></table>
+{% else %}<p class="empty">No NanoStats found.</p>{% endif %}
+<div class="grid">
+  {% for img in raw_plots %}<img src="data:image/png;base64,{{ img.data }}" alt="{{ img.name }}">{% endfor %}
+</div>
+
+<h2>3. Adapter trimming (Porechop) &amp; trimmed-read QC</h2>
+<p>
+The adapter trimming process with the porechop tool performs thorough alignment
+of 10000 subset of reads with a 90% identity match to all known adapter sets with default parameters.
+A further base and read quality check is performed to confirm changes in the current trimmed data.
+</p>
+{% if trim_stats %}
+<table><tbody>
+  {% for k,v in trim_stats.items() %}<tr><th>{{ k }}</th><td>{{ v }}</td></tr>{% endfor %}
+</tbody></table>
+{% else %}<p class="empty">No trimmed NanoStats found.</p>{% endif %}
+<div class="grid">
+  {% for img in trim_plots %}<img src="data:image/png;base64,{{ img.data }}" alt="{{ img.name }}">{% endfor %}
+</div>
+
+<h2>4. Assembly (Flye) &amp; QC (QUAST)</h2>
+<p>
+Flye performs a de novo long-read assembly for single-molecule sequencing reads (Nanopore), producing high-quality
+contiguous assemblies by resolving repeats. It uses a specialized structure called a repeat graph to predict
+the assembled contigs with minimap2 as a polishing step to correct errors. QUAST provides information about
+the total number and length of contigs, length of the largest contigs, %GC, N50 metrics and statistics in graphical
+plots in the assembly.
+</p>
+<h3>QUAST summary</h3>
+{% if quast %}
+<table><tbody>
+  {% for k,v in quast.items() %}<tr><th>{{ k }}</th><td>{{ v }}</td></tr>{% endfor %}
+</tbody></table>
+{% else %}<p class="empty">No QUAST report.</p>{% endif %}
+
+<h3>Flye contig info</h3>
+{% if assembly_info %}
+<table>
+  <thead><tr>{% for k in assembly_info[0].keys() %}<th>{{ k }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for r in assembly_info %}<tr>{% for v in r.values() %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table>
+{% else %}<p class="empty">No assembly_info.txt.</p>{% endif %}
+
+<h2>5. Contig characterization</h2>
+<p>
+Prokka accepts the assembled contigs and scaffold sequences generated in FASTA format from the genome assemblers
+for the functional annotation of relevant bacterial genomic features such as protein coding
+sequences, rRNAs, tRNAs, non-coding RNAs, signal leader peptides and so on. Prokka annotates genomic features using a
+hierarchical database approach while focusing on curated protein via BLAST+ to produce standards-compliant output files
+in GFF, GBK, FAA, FNA format for downstream analysis. AMR gene profiles and plasmid replicons are investigated from the alignment of the predicted
+coding DNA sequences and transcripts to a comprehensive AMR gene database – AMRFinderPlus developed by NCBI which is
+integrated on the ABRicate tool.
+</p>
+<h3>5.1 Annotation (Prokka)</h3>
+{% if prokka_txt %}<pre>{{ prokka_txt }}</pre>{% else %}<p class="empty">No Prokka summary.</p>{% endif %}
+
+<h3>5.2 AMR genes (ABRicate / NCBI)</h3>
+{% if amr %}
+<table>
+  <thead><tr>{% for k in amr[0].keys() %}<th>{{ k }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for r in amr %}<tr>{% for v in r.values() %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table>
+{% else %}<p class="empty">No AMR genes detected.</p>{% endif %}
+
+<h3>5.3 Plasmid replicons (ABRicate / PlasmidFinder)</h3>
+{% if plasmid %}
+<table>
+  <thead><tr>{% for k in plasmid[0].keys() %}<th>{{ k }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for r in plasmid %}<tr>{% for v in r.values() %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table>
+{% else %}<p class="empty">No plasmid replicons detected.</p>{% endif %}
+
+<h2>6. Aggregate QC</h2>
+<p>See the standalone interactive MultiQC report:
+<code>{{ multiqc_path }}</code> (in <code>results/multiqc/</code>).</p>
+
+<p class="meta">Report generated by nanoAssemblyQC &middot; methods reproducible via <code>nextflow run . -profile conda</code></p>
+</body>
+</html>
