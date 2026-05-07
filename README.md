@@ -39,6 +39,7 @@ cd nanoAssemblyQC
 ## Create and activate conda environment
 
 conda env create -f environment.yml -n nanoAssemblyQC
+conda init --all
 conda activate nanoAssemblyQC
 
 
